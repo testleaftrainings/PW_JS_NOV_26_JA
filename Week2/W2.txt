@@ -1,0 +1,61 @@
+Q1. Explain the difference between Array map, filter and sort methods?
+
+let num=[1,2,3]
+//map modifies althe elements in the array
+let result=num.map(a=>a*2)
+console.log(result)
+
+Q2. Find the missing number in an array
+An array contains distinct numbers from 1 to 6, with one number missing.
+Input: [1, 2, 4, 5, 6]
+
+Q3. What is the difference between a function login() {} and const login = function() {}? Specifically
+,how does hoisting affect them in a test script?
+
+1. function body format
+function declaration:
+function login() {}
+2. hoisting takes place,we can call the function after and also before the function body
+
+function expression:
+1. syntax
+const login = function() {}
+2. hoisting takes place but throws reference error.
+
+Q4. What is the difference between Playwright and Selenium?
+
+Q5. What mechanism does Playwright use to interact with the browser? 
+
+Q6. what are the Browser Installation commands in PW.
+
+Browser:
+npx Playwright Install
+npx Playwright Install firefox
+
+node modules
+npm install
+
+Dependencies
+npm install -D @playwright/test
+
+execution
+npx playwright test filename.spec.test
+
+npm:node package manager
+npx: node package executor
+
+Q7.  What is the significance of test() in Playwright?
+
+import {test} from "@playwright/test"
+
+test('',async({page})=>{
+
+})
+
+Q8. Explain about async/await?
+
+Q9. How does Playwright handle auto-waiting and retries?
+
+Q10. What is the role of Browser, Context, and Page in Playwright?
+
+Q11. What is the difference between waitForTimeout() and auto-waiting?
