@@ -1,0 +1,92 @@
+Week3: 
+
+Locators strategies-css, xpath, playwright locators
+codegen
+storageState
+PW Assertions.
+
+
+Q1: When do you get a Strict Mode Violation in Playwright? What are the causes and how do you 
+fix it?
+
+when we have multiple matches for web elements, we get strict mode Violation
+we use fix it using nth method, or use pw locators.
+
+Q2. How do you prioritize locator strategies in Playwright? What is your order of preference between
+ Playwright locators, CSS selectors, and XPath ?
+
+playwright locators->CSS->xpath
+
+Q3. What are dropdowns and how do we handle it in playwright?
+
+we can handle dropdown in 2 ways
+1.using standard or native select tag with selectOption()
+  select by value
+  select by label
+  select by index, starts from 0.
+
+
+  await page.locator('').selectOption({label:""})
+  await page.selectOption('',{label:""})
+
+2.custom dropdowns are handled using click action
+
+
+Q4. How do you handle a dropdown that doesn't use the standard <select> tag but is built with a 
+<div> or <ul> (custom dropdown)?
+
+<div class="dropdown">
+  <div class="option">India</div>
+  <div class="option">USA</div>
+  <div class="option">UK</div>
+</div>
+
+
+//click the dropdown first
+await page.locator('.dropdown').click()
+
+//select the option from dropdown
+await page.locator('.option').click()
+
+Q5. how would you select a dropdown option that becomes visible only after hovering over another element?
+
+
+
+
+Q6. Imagine there are 2 functions in playwright to enter a value in textbox, one is type and another
+ one is fill. When to use what?
+
+ fill()-> clear the existing text and it will fill.
+ type()-> simulates real type
+
+
+
+Q7. If a dropdown option is hidden behind a scrollable container. How will you select it?
+
+
+Q8. Your dropdown options load only after you type 3 characters in an input field. How do you automate 
+this?
+
+
+Q9. How do you select multiple options in a standard <select multiple> element?
+
+Q10. How do you use assertions in Playwright to validate UI behavior?
+
+validate and verify the UI behavior
+expect is the library from playwright,we import this for assertions
+
+hard(by default)-> stops execution, if the assertion fails
+soft-> even assertion fails, still complete the execution.
+
+non-retry assertion/generic assertion: 
+comparing the actual and expected value
+
+
+retry assertion/locator assertion
+when your locator fails, it retries for 5s/5000ms
+ex:
+await expect page.locator('').toBeVisible()
+ 
+
+Q11. Write a reusable function that takes a Playwright 'locator' as an input and returns 'true' if the element is both
+ visible and enabled, otherwise returns 'false'. 
