@@ -1,0 +1,484 @@
+Q1. Test A runs as Admin, Test B as a standard user. Both reuse storageState to skip login. 
+How do you ensure isolation?
+
+A: Create separate browser contexts for each user state:
+
+const adminContext = await browser.newContext({ storageState: 'adminState.json' });
+const userContext = await browser.newContext({ storageState: 'userState.json' });
+
+const adminPage = await adminContext.newPage();
+const userPage = await userContext.newPage();
+
+
+internally:
+
+Context1: Admin     Context2: Standard User 
+sdminState.json      userState.json
+
+
+Each browser context maintains its own:
+1. Cookies
+2. Local storage
+3. Session storage (not automatically restored through storageState)
+4. Authentication session
+
+- Admin actions won't overwrite the standard user's browser cookies.
+- Standard user actions won't affect the admin's browser session.
+- Both users can execute simultaneously without sharing browser session data.
+
+
+Avoid sharing the same storage file between parallel tests to prevent race conditions.
+
+If parallel tests modify the same storage file at the same time, they may interfere with each other
+and produce unexpected results. Therefore, use separate storage files when the state needs to be modified.
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Q2. What is the difference between storageState and Persistent Context?
+
+A:storageState saves selected authentication data in a JSON file and loads it into a new browser context. 
+Persistent Context stores browser data in a profile directory and reuses that profile across browser launches.
+
+//storageState: Saves your login information so you can reuse it without logging in again.
+
+1. storageState
+- Saves cookies and local storage into a JSON file.
+- We can reuse this file to skip login.
+- We can create multiple independent browser contexts using different storageState files.
+- Does not save the complete browser profile.
+Example:
+// Save login state
+await page.context().storageState({
+    path: 'userState.json'
+});
+
+// Reuse login state
+const context = await browser.newContext({
+    storageState: 'userState.json'
+});
+
+const page = await context.newPage();
+
+
+//Persistent Context: Maintains an actual browser profile, including login information and other browser data, even after the browser is closed.
+
+2. Persistent Context
+- Maintains browser data in a user data directory.
+- Stores cookies, local storage, cache and other browser profile information.
+- Login sessions can remain available even after closing and reopening the browser.
+- Uses launchPersistentContext().
+Example:
+const context = await chromium.launchPersistentContext(
+    './userData',
+    {
+        headless: false
+    }
+);
+
+const page = await context.newPage();
+
+
+Key differences
+
+Feature	            storageState	Persistent Context
+
+Storage	            JSON file	        Browser profile folder
+Cookies	            Yes	                Yes
+Local storage	      Yes	                Yes
+Cache	              No	                Yes
+Reuse login	        Yes	                Yes
+Browser profile	    No	                Yes
+Multiple contexts   Yes	                One persistent context per profile
+Browser launch	   Normal context	      Launches persistent browser
+
+example:
+Imagine you are testing a banking application.
+
+Using storageState:
+1. Login as Admin.
+2. Save the authentication state in admin.json.
+3. Next time, load admin.json.
+4. You can directly access the application without logging in again.
+
+Using Persistent Context:
+1. Launch the browser using a dedicated profile folder.
+2. Login as Admin.
+3. Close the browser.
+4. Launch it again using the same profile folder.
+5. The browser can retain the previous login session.
+Interview takeaway
+
+storageState is useful when I want to reuse authentication across multiple independent test contexts.
+ Persistent Context is useful when I want to maintain a complete browser profile across browser restarts."
+
+Important: Persistent Context does not guarantee that you remain logged in forever. If the application session expires, you may need to log in again. 
+Also, storageState does not automatically preserve sessionStorage.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+Q3: You're testing a legacy application that has three levels of nested iframes. 
+The innermost iframe contains the elements you need to interact with, but its 
+id attribute changes on every page reload (e.g., frame_4829, frame_9301, etc.). 
+The outer iframe IDs are static. How would you locate and work with that dynamic 
+inner iframe in Playwright? Please explain your approach and write the code to 
+click a button inside that dynamic iframe.?
+
+A: • Never rely on dynamic IDs
+   • Use stable attributes + frameLocator()
+   • Playwright auto-waits for frames
+
+   Example:
+   const outer = page.frameLocator('iframe[id="transaction-container"]');
+   const inner = outer.frameLocator('iframe');
+   await inner.getByRole('button', { name: 'Submit Transaction' }).click();
+
+   Playwright eliminates need for manual frame switching unlike
+   Selenium.
+
+---------------------------------------------------------------------------------------------------------------------------------------------------
+Q4: In one of your test suites, you're interacting with an <iframe> (frame) that 
+sometimes takes 5–10 seconds to load its content. Your test frequently fails 
+because Playwright tries to interact with elements inside the frame before it's
+fully loaded. How would you handle this situation in Playwright to make the test 
+reliable without using arbitrary wait(5000) delays? 
+
+A: • frameLocator() automatically waits
+   • Avoid explicit waits like waitForTimeout()
+
+   If needed:
+   await expect(inner.getByRole('button')).toBeVisible();
+
+   Approach 1: Use frameLocator() - Best Practice
+   const frame = page.frameLocator('iframe[data-test="payment-frame"]');
+   await frame.getByRole('button', { name: 'Pay Now' }).click();
+
+   Approach 2: Explicit Assertion Before Action
+   const button = frame.getByRole('button', { name: 'Pay Now' });
+   await expect(button).toBeVisible();
+   await button.click();
+
+   Approach 3: Wait for Frame to be Attached
+   await expect(page.locator('iframe[data-test="payment-frame"]')).toBeAttached();
+
+   Note:
+
+   What NOT to do:
+   await page.waitForTimeout(5000); // Bad practice - flaky and slow
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q5. What is the difference between `page.frame()` and `frameLocator()`?
+
+A: 
+page.frame()
+------------
+Returns a Frame object, representing a specific <iframe> inside the page.
+
+Definition:
+const frame = page.frame({ name: 'iframe-name' });
+
+
+Parameters:
+name: Name of the iframe
+url: URL of the iframe (can use regex)
+Or any other frame identification
+
+Usage: You can then call methods like fill(), click(), locator() on the frame object.
+
+Example:
+
+const frame = page.frame({ name: 'myFrame' });
+if (frame) {
+  await frame.fill('#username', 'JohnDoe');
+  await frame.click('button[type="submit"]');
+}
+
+page.frameLocator()
+-------------------
+Returns a FrameLocator object, which allows locator-based interaction inside a frame.
+
+Definition:
+const frameLocator = page.frameLocator('#iframe-selector');
+
+You can chain locators to interact with elements inside the iframe. Works well for nested frames.
+
+Example:
+
+const frameLocator = page.frameLocator('#myFrame');
+await frameLocator.locator('#username').fill('JohnDoe');
+await frameLocator.locator('button[type="submit"]').click();
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q6. what is the difference between page.on and page.once?
+
+A: 
+Page.on:
+--------
+page.on('dialog', callback)
+The callback will run every time a dialog appears, whether it’s a simple alert, confirmation, or prompt.
+So if your page triggers 3 alerts one after another, the callback executes 3 times, once for each alert.
+
+Syntax: 
+-------
+page.on('dialog', async dialog => {
+console.log('Dialog type:', dialog.type()); // alert, confirm, or prompt
+await dialog.dismiss(); // dismiss all dialogs
+});
+
+
+page.once:
+----------
+
+page.once('dialog', callback)
+The callback will run only for the first dialog that appears, regardless of type.
+After handling that first alert, it automatically stops listening.
+
+Syntax:
+-------
+page.once('dialog', async dialog => {
+    console.log('First dialog type:', dialog.type());
+    await dialog.accept(); // only handles the first dialog
+});
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Q7. What happens if you click a button that triggers an alert without handling it?
+
+A: 
+If no dialog handler is registered, Playwright's default behavior is to dismiss JavaScript dialogs. 
+This can prevent the expected application flow from completing.
+
+For example, if a confirmation dialog appears before deleting a record, I explicitly accept or 
+dismiss it based on the scenario instead of relying on default behavior.
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q8. Will this code correctly handle dialogs?
+
+A:
+await page.getByRole('button').click();
+page.on('dialog', async dialog => {
+  console.log(dialog.message());
+  await dialog.accept('My Input Text');
+});
+
+A: No — the listener must be registered before the click:
+
+page.on('dialog', async dialog => {
+  console.log(dialog.message());
+  await dialog.accept('My Input Text');
+});
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q9:You're automating a flow where clicking a 'Print Preview' button opens a new browser 
+tab. You need to verify that the new tab contains a specific text ('Invoice #1234') and 
+then close that tab to return to the original tab for the next step. How would you handle 
+this in Playwright? Please write the code and mention any edge cases or common pitfalls.
+
+
+A: const [newPage] = await Promise.all([
+     context.waitForEvent('page'),
+     page.click('#open')
+   ]);
+   await newPage.waitForLoadState();
+
+
+
+   Full Example:
+   const [newPage] = await Promise.all([
+     context.waitForEvent('page'),
+     page.getByRole('button', { name: 'Print Preview' }).click()
+   ]);
+
+   await newPage.waitForLoadState();
+   await expect(newPage.getByText('Invoice #1234')).toBeVisible();
+   await newPage.close();
+   await expect(page).toHaveTitle(/Dashboard/);
+
+   Common pitfalls:
+   • Not using Promise.all() → may miss event
+   • Not waiting for page load → flaky assertions
+   • Using wrong context → use context.waitForEvent('page')
+   • Not closing tab → memory leaks
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q10: You're testing a multi-step workflow that spans three different pages (not tabs — 
+actual browser windows/pages). Step 1: Login on page A. Step 2: Click a link that opens 
+page B in a new window. Step 3: On page B, click a button that opens page C. Then you need 
+to go back to page A to verify a toast notification appeared. How would you manage navigation 
+between these three pages in Playwright? Show code for switching, verifying, and closing pages. 
+Also explain how this differs from handling multiple tabs.
+
+A: • Use browser context and keep page references
+
+   Example:
+   const pages = context.pages();
+   await pages[1].bringToFront();
+
+   Solution:
+   // Page A - Login
+   await page.goto('https://app.example.com/login');
+   await page.fill('#username', 'user');
+   await page.fill('#password', 'pass');
+   await page.click('#login');
+
+   // Open Page B
+   const [pageB] = await Promise.all([
+     context.waitForEvent('page'),
+     page.getByRole('link', { name: 'Open Details' }).click()
+   ]);
+   await pageB.waitForLoadState();
+
+   // Open Page C from Page B
+   const [pageC] = await Promise.all([
+     context.waitForEvent('page'),
+     pageB.getByRole('button', { name: 'Open Report' }).click()
+   ]);
+   await pageC.waitForLoadState();
+
+   // Close Page C and return to B
+   await pageC.close();
+   await pageB.bringToFront();
+
+   // Close Page B and return to A
+   await pageB.close();
+   await page.bringToFront();
+
+   // Verify toast on Page A
+   await expect(page.locator('.toast-message')).toBeVisible();
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q8: You're testing a file upload feature where the <input type="file"> element is hidden 
+from the UI. The developers used a custom button that triggers the file dialog, but the 
+actual file input has display: none or visibility: hidden. You cannot interact with the 
+visible button using standard Playwright methods because it's a complex React component. 
+How would you upload a file in this scenario? Show at least two different approaches, and 
+explain which one is more reliable and why.
+
+A: • Playwright bypasses UI restrictions
+
+   Option 1 - Direct setInputFiles (Most Reliable):
+   await page.locator('input[type="file"]').setInputFiles('file.pdf');
+
+   Option 2 - File Chooser Event:
+   const chooser = await page.waitForEvent('filechooser');
+   await page.click('#upload');
+   await chooser.setFiles('file.pdf');
+
+   ✅ Approach 1 is more reliable because:
+   • No dependency on UI behavior or event timing
+   • Works even if button is flaky
+   • Faster (no dialog handling)
+
+  Interview :
+   "I prefer setting files directly on the hidden input using setInputFiles()
+    for stability, and use the filechooser event only when I need to simulate
+    the real user flow through the UI trigger."
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q9: You're testing a login flow with 50 different user accounts (admin, guest,
+viewer, editor, etc.). Writing 50 separate tests or hardcoding credentials
+inside each test is not maintainable. How would data parameterization help here?
+Explain the benefits and show a practical example using Playwright's test.each()
+or a data file.
+
+A: I would use data parameterization so the same login test runs with multiple
+user accounts using one reusable test flow. It improves maintainability, reduces
+duplicate code, and makes adding new users as simple as updating a data file.
+It also gives better coverage because we can validate different roles
+consistently.
+
+Example:
+----------------------------------------------------------------------------
+import { test, expect } from '@playwright/test';
+
+const users = [
+  { role: 'admin', username: 'admin1', password: 'pass1' },
+  { role: 'guest', username: 'guest1', password: 'pass2' },
+  { role: 'viewer', username: 'viewer1', password: 'pass3' }
+];
+
+users.forEach(user => {
+  test(`Login as ${user.role}`, async ({ page }) => {
+    await page.goto('/login');
+    await page.fill('#username', user.username);
+    await page.fill('#password', user.password);
+    await page.click('#login');
+    await expect(page).toHaveURL(/dashboard/);
+  });
+});
+
+
+In real projects, I'd usually keep this data in JSON or CSV instead of
+hardcoding.
+
+Interviewer tip: They are checking whether you understand scalable test design,
+reusability, and data-driven testing in Playwright.
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q10: Your team is deciding between JSON and CSV for storing test data. You have
+nested data structures (like an order with multiple line items) and also flat
+data (like 50 login credentials). Compare JSON vs CSV for: readability,
+maintainability, support for complex data types, and ease of use in Playwright.
+Which one would you choose for each scenario and why?
+
+A: I'd choose based on the data shape. For nested or relational data like orders
+with multiple line items, JSON is better because it supports objects, arrays,
+and hierarchy naturally. For flat bulk data like 1000 login credentials, CSV is
+better because its Excel-friendly, and easy for business users to
+maintain.
+
+JSON is stronger for readability in complex scenarios, maintainability of
+structured data, and direct import into Playwright as objects. CSV is simpler
+for tabular data, mass updates, and quick filtering or editing in Excel.
+
+So in this case, I'd use JSON for order/checkout scenarios and CSV for
+login/account datasets. In real frameworks, I often use both depending on the
+module.
+
+Interviewer tip: They want to know if you can choose the right tool
+pragmatically instead of forcing one format for every scenario.
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Assignment:
+-----------
+
+How would you write a Playwright script to print all the app names listed in Google’s App Launcher (the 9-dot grid)?
+
+
+A:
+
+import { test } from "@playwright/test"
+
+test("Google Apps Launcher", async ({ page }) => {
+
+// Launch Google
+await page.goto("https://www.google.com")
+
+// Click Google Apps (9 dots icon)
+await page.locator("a[aria-label='Google apps']").click()
+
+// Wait for iframe and switch
+const frame = await page.frameLocator("iframe[role='presentation']")
+
+// Locate all app names inside launcher
+const apps = frame.locator("//span[@class='Rq5Gcb']") 
+
+// Count apps
+const count = await apps.count()
+console.log("Total Apps: " + count)
+
+// Loop and print each app name
+for (let i = 0; i < count; i++) {
+    const appName = await apps.nth(i).innerText()
+    console.log(appName)
+}
+})
+
+
+
+

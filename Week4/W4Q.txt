@@ -1,0 +1,83 @@
+//topics covered
+
+Alerts, frames, windows, file upload/download, Data parameterization(JSON and CSV)
+
+Q1. Test A runs as Admin, Test B as a standard user. Both reuse storageState to skip login. 
+How do you ensure isolation?
+
+let adminContext=await browser.newContext({storageState:'adminSate.json'})
+let userContext=await browser.newContext({storageState:'adminSate.json'})
+
+let adminPage=await adminContext.newPage()
+let userPage=await userContext.newPage()
+
+
+Q2. What is the difference between storageState and Persistent Context?
+
+
+Q3: You're testing a legacy application that has three levels of nested iframes. 
+The innermost iframe contains the elements you need to interact with, but its 
+id attribute changes on every page reload (e.g., frame_4829, frame_9301, etc.). 
+The outer iframe IDs are static. How would you locate and work with that dynamic 
+inner iframe in Playwright? Please explain your approach and write the code to 
+click a button inside that dynamic iframe.?
+
+
+Q4: In one of your test suites, you're interacting with an <iframe> (frame) that 
+sometimes takes 5–10 seconds to load its content. Your test frequently fails 
+because Playwright tries to interact with elements inside the frame before it's
+fully loaded. How would you handle this situation in Playwright to make the test 
+reliable without using arbitrary wait(5000) delays? 
+
+
+Q5. What is the difference between `page.frame()` and `frameLocator()`?
+
+Q6. what is the difference between page.on and page.once?
+
+Q7. What happens if you click a button that triggers an alert without handling it?
+
+Q8. Will this code correctly handle dialogs?
+
+await page.getByRole('button').click();
+page.on('dialog', async dialog => {
+  console.log(dialog.message());
+  await dialog.accept('My Input Text');
+});
+
+
+Q9:You're automating a flow where clicking a 'Print Preview' button opens a new browser 
+tab. You need to verify that the new tab contains a specific text ('Invoice #1234') and 
+then close that tab to return to the original tab for the next step. How would you handle 
+this in Playwright? Please write the code and mention any edge cases or common pitfalls.
+
+
+Q10: You're testing a multi-step workflow that spans three different pages (not tabs — 
+actual browser windows/pages). Step 1: Login on page A. Step 2: Click a link that opens 
+page B in a new window. Step 3: On page B, click a button that opens page C. Then you need 
+to go back to page A to verify a toast notification appeared. How would you manage navigation 
+between these three pages in Playwright? Show code for switching, verifying, and closing pages. 
+Also explain how this differs from handling multiple tabs.
+
+Q11: You're testing a file upload feature where the <input type="file"> element is hidden 
+from the UI. The developers used a custom button that triggers the file dialog, but the 
+actual file input has display: none or visibility: hidden. You cannot interact with the 
+visible button using standard Playwright methods because it's a complex React component. 
+How would you upload a file in this scenario? Show at least two different approaches, and 
+explain which one is more reliable and why.
+
+Q12: You're testing a login flow with 50 different user accounts (admin, guest,
+viewer, editor, etc.). Writing 50 separate tests or hardcoding credentials
+inside each test is not maintainable. How would data parameterization help here?
+Explain the benefits and show a practical example using Playwright's test.each()
+or a data file.
+
+Q13: Your team is deciding between JSON and CSV for storing test data. You have
+nested data structures (like an order with multiple line items) and also flat
+data (like 50 login credentials). Compare JSON vs CSV for: readability,
+maintainability, support for complex data types, and ease of use in Playwright.
+Which one would you choose for each scenario and why?
+
+Assignment:
+
+How would you write a Playwright script to print all the app names listed in Google’s App 
+Launcher (the 9-dot grid)?
