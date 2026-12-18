@@ -1,0 +1,556 @@
+Q1.You need to create user details containing id, name, and role. You will have multiple users 
+with the same structure. How would you design this in TypeScript without repeating the data structure?
+
+
+First, create a type alias to define the structure. Then create objects using that type.
+
+type User = {
+    id: number;
+    name: string;
+    role: string;
+};
+
+let user1: User = {
+    id: 101,
+    name: "Sindhu",
+    role: "SDET"
+};
+
+let user2: User = {
+    id: 102,
+    name: "John",
+    role: "Tester"
+};
+
+console.log(user1.name);
+console.log(user2.role);
+
+
+type User → defines the structure.
+user1 and user2 → are objects created using that structure.
+This avoids defining id, name, and role repeatedly.
+If a required property is missing or has the wrong datatype, TypeScript gives an error.
+
+
+Use case: Useful for storing multiple users, test data, API request data, or configuration data with the same 
+structure.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q2. You are designing test data for an automation framework. An application has Admin and Tester 
+users. Sometimes a test accepts either an Admin or a Tester, while another test requires a user to
+ have both Admin and Tester details. How would you model these two scenarios in TypeScript? Explain 
+ the difference between union and intersection and when you would prefer each.
+
+
+1. Union (|) — Either one
+
+Use union when the value can be one type OR another type.
+
+type Admin = {
+    username: string;
+    accessLevel: number;
+};
+
+type Tester = {
+    username: string;
+    testTool: string;
+};
+
+
+type User = Admin | Tester;
+
+Now a user can be either:
+
+let user1: User = {
+    username: "admin",
+    accessLevel: 5
+};
+
+let user2: User = {
+    username: "tester",
+    testTool: "Playwright"
+};
+
+
+Automation use case:
+
+Suppose a utility can run tests with either an Admin or Tester account:
+
+function login(user: User) {
+    console.log(`Login as ${user.username}`);
+}
+
+Prefer Union when:
+
+The requirement is "this OR that".
+
+
+
+
+2. Intersection (&) — Both together
+
+Use intersection when the object must contain properties from both types.
+
+type Admin = {
+    username: string;
+    accessLevel: number;
+};
+
+type Tester = {
+    username: string;
+    testTool: string;
+};
+
+type AdminTester = Admin & Tester;
+
+Now the object must contain both:
+
+let user: AdminTester = {
+    username: "sindhu",
+    accessLevel: 5,
+    testTool: "Playwright"
+};
+
+Automation use case:
+
+Suppose a special test account needs:
+
+Admin permissions
++
+Tester capabilities
+
+Then intersection is appropriate because the test data must satisfy both structures.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q3. You are automating an API and the response body is dynamic. You are not sure whether the API 
+will return a string, number, or object. A developer has declared the response as any. What problems
+ can this cause? Would you use any or unknown? Explain with an example.
+
+I would prefer unknown when I don't know the type of the value.
+
+The key difference is:
+
+any     → TypeScript allows me to do anything with the value.
+unknown → TypeScript forces me to verify the type before using it.
+
+Example with any
+let response: any = "Success";
+
+console.log(response.toUpperCase());
+
+response.login();       // No compile-time error
+response.user.name;     // No compile-time error
+
+The problem is that TypeScript does not protect us.
+The code may compile but fail at runtime.
+
+Example with unknown
+let response: unknown = "Success";
+
+If I try:
+console.log(response.toUpperCase());
+
+TypeScript gives an error because it doesn't know whether response is a string.
+
+So I must first check the type:
+
+if (typeof response === "string") {
+    console.log(response.toUpperCase());
+}
+
+Now TypeScript knows that response is a string.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q4. You are developing a TypeScript automation framework with a common environment validation utility.
+The utility should allow execution to continue when the environment is valid.
+If an invalid environment is provided, it should immediately throw an error and prevent further execution.
+How would you design this function in TypeScript? What return type would be appropriate, and why?
+
+
+function stopExecution(message: string): never {
+    throw new Error(message);
+}
+
+function validateEnvironment(environment: string) {
+
+    const validEnvironments = ["DEV", "QA", "PROD"];
+
+    if (validEnvironments.includes(environment)) {
+        console.log(`Valid environment: ${environment}`);
+        console.log("Continue test execution");
+    } else {
+        stopExecution(`Invalid environment: ${environment}`);
+    }
+}
+
+validateEnvironment("QA");
+
+
+output:
+
+Valid environment QA
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q5.You are developing a Playwright utility function to search for a customer. The customer name is 
+mandatory, but the customer city is optional because sometimes the search needs to be performed only
+by name.
+How would you design this function so that the city parameter is optional? What should happen when 
+the city is not provided?
+
+function searchCustomer(name: string, city?: string) {
+
+    if (city) {
+        console.log(`Searching for ${name} in ${city}`);
+    } else {
+        console.log(`Searching for ${name}`);
+    }
+}
+
+searchCustomer("John");
+searchCustomer("John", "Chennai");
+
+
+Output:
+Searching for John
+Searching for John in Chennai
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Annotations 
+Scenario : Known defect
+Q6. Your application has a known defect in the payment module. You don't want the test to fail the complete pipeline. What would you do?
+
+Answer:
+
+I would first understand whether the test is expected to fail because of the known defect.
+
+If so, I would use test.fail() and associate the test with the defect ID.
+test("Payment Calculation", async ({ page }) => {
+
+    test.fail(true, "Known defect: BUG-123");
+
+    await page.goto("/payment");
+
+    await expect(
+        page.locator("#total")
+    ).toHaveText("1000");
+
+});
+
+
+When the defect is fixed, the test will unexpectedly pass, alerting us that the annotation needs to be removed.
+
+I would also track the defect in Jira and ensure that the annotation is reviewed regularly.
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Scenario : Test passes locally but fails in CI
+Q7. Your test passes locally but fails in CI because of execution time. Would you use test.slow()?
+
+Answer:
+
+Not immediately.
+
+First, I would investigate:
+- CI machine performance.
+- Network latency.
+- Application response times.
+- Resource contention.
+- Test isolation.
+- Locator stability.
+- Timeout configuration.
+If the test is genuinely a long-running business process, I would consider test.slow() or a suitable timeout.
+
+However, increasing the timeout should not be the first solution for an unstable test.
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Scenario : Skip tests based on browser
+Q8. You have a feature supported only in Chromium. How do you handle this?
+
+Answer:
+
+I would use a conditional skip.
+test("Chromium-specific Feature", async ({ page, browserName }) => {
+
+    test.skip(
+        browserName !== "chromium",
+        "Supported only in Chromium"
+    );
+
+    await page.goto("/feature");
+
+});
+
+
+This ensures the test runs only in the supported browser.
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+Scenario : Test unexpectedly passes
+Q9. You marked a test using test.fail(), but now the test is passing. What happens?
+
+Answer:
+
+Playwright reports an unexpected pass because the test was expected to fail but succeeded.
+
+This is valuable because it indicates that the application behavior may have changed or the defect may have been fixed.
+
+I would:
+1. Verify the functionality.
+2. Confirm whether the defect is resolved.
+3. Remove test.fail().
+4. Restore the test as a normal regression test.
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+Scenario : Parallel execution and shared test data
+Q10. You have 20 tests running in parallel. All tests are updating the same customer record. Some tests are failing intermittently. How would you solve this?
+
+Answer:
+
+The root cause is likely shared mutable test data.
+
+When multiple tests update the same customer simultaneously, they can overwrite each other's changes.
+
+My approach:
+1. Create unique test data for every test.
+2. Use a unique identifier such as UUID.
+3. Avoid sharing mutable records.
+4. Use test-scoped fixtures.
+5. Implement cleanup after execution.
+
+Example:
+import { randomUUID } from "crypto";
+
+test("Update Customer", async ({ page }) => {
+
+    const customerId = randomUUID();
+
+    console.log(customerId);
+
+    // Create and update an independent customer
+
+});
+
+
+Note: Test isolation is more important than simply increasing the worker count.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Scenario : Retry mechanism
+Q11. Your test fails in the first attempt but passes in the second attempt. How would you investigate this?
+
+Answer:
+
+I would first investigate why the test failed initially.
+
+Potential causes:
+- Network instability.
+- Race conditions.
+- Application synchronization problems.
+- Shared test data.
+- Environment instability.
+- Improper cleanup.
+
+Playwright supports retries:
+export default defineConfig({
+    retries: 2
+});
+
+
+However, retries should be used as a diagnostic and resilience mechanism, not as a permanent solution to flaky tests.
+
+I would also capture:
+
+- Screenshots.
+- Trace files.
+- Video where appropriate.
+- Console errors.
+- Network failures.
+
+I would classify flaky tests and track their failure rate separately.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Q12.Your team is executing 500 test cases in CI/CD. Some tests are under development, 
+some are failing due to application bugs, and some should run only in production. 
+How would you manage this using Playwright annotations?
+
+In a large CI/CD pipeline executing around 500 test cases, I would use Playwright annotations
+to control which tests run and how they are reported.
+
+test.skip() → For tests that are not applicable in the current environment or are temporarily disabled.
+test.fixme() → For tests blocked by known application defects or features under development.
+test.fail() → For tests that are expected to fail due to a known issue but should still be executed.
+test.slow() → For long-running tests that need additional timeout.
+test.only() → Mainly during local development for debugging; it should never be committed to the repository.
+ 
+Example
+
+import { test, expect } from '@playwright/test';
+
+test.fixme('Payment feature under development', async ({ page }) => {
+  // Test not executed
+});
+
+test('Production Audit Validation', async ({ page }) => {
+  test.skip(process.env.ENV !== 'PROD',
+    'Runs only in Production');
+
+  await page.goto('https://example.com');
+});
+
+test('Search functionality', async ({ page }) => {
+  test.fail(true, 'Known defect BUG-101');
+
+  await page.goto('https://example.com');
+  expect(await page.title()).toBe('Wrong Title');
+});
+
+test('Complete Order Flow', async ({ page }) => {
+  test.slow();
+
+  await page.goto('https://example.com');
+});
+
+
+Note: When to use fixme() instead of skip() for a known bug?
+
+skip() means we intentionally don't want to run the test.
+fixme() indicates the test is blocked by a known issue or unfinished feature and serves
+ as documentation for the team.
+
+------------------------------------------------------------------------------------------------
+
+Q13. If your framework contains Login, Search, Cart, and Checkout modules. 
+How will you organize test cases?
+
+I organize test cases module-wise using test.describe() and maintain separate spec files
+for Login, Search, Cart, and Checkout. I use hooks within each describe block for module-specific
+setup and teardown. This improves maintainability, readability, reporting, and selective execution 
+in CI/CD pipelines.
+
+This helps in:
+
+Grouping related test cases together
+Applying common hooks (beforeEach, afterEach)
+Improving report readability
+Easier maintenance and execution
+
+tests/
+ ├── login.spec.ts
+ ├── search.spec.ts
+ ├── cart.spec.ts
+ └── checkout.spec.ts
+
+| Module   | Example Test Cases                                  |
+| -------- | --------------------------------------------------- |
+| Login    | Valid Login, Invalid Login                          |
+| Search   | Search Product, Search No Results                   |
+| Cart     | Add Product, Remove Product                         |
+| Checkout | Place Order, Payment Validation, Address Validation |
+
+ex:
+import { test, expect } from '@playwright/test';
+
+test.describe('Login Module', () => {
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('https://example.com/login');
+  });
+
+  test('Valid Login', async ({ page }) => {
+    // Test Steps
+  });
+
+  test('Invalid Login', async ({ page }) => {
+    // Test Steps
+  });
+
+});
+
+test.describe('Cart Module', () => {
+
+  test('Add Product to Cart', async ({ page }) => {
+    // Test Steps
+  });
+
+  test('Remove Product from Cart', async ({ page }) => {
+    // Test Steps
+  });
+
+});
+
+import { test, expect } from '@playwright/test';
+
+test.describe('Search Module', () => {
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('https://example.com');
+  });
+
+  test('Search Existing Product', async ({ page }) => {
+    // Search for iPhone
+  });
+
+  test('Search Non-Existing Product', async ({ page }) => {
+    // Search for invalid product
+  });
+
+});
+
+test.describe('Checkout Module', () => {
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('https://example.com');
+  });
+
+  test('Successful Checkout', async ({ page }) => {
+    // Complete checkout process
+  });
+
+  test('Checkout Without Address', async ({ page }) => {
+    // Verify validation message
+  });
+
+});
+
+Note:
+
+1. Why use test.describe()?
+
+Logical grouping of tests
+Common setup and teardown
+Better reporting
+Easier filtering and execution
+
+2. Can we have nested describe blocks?
+
+Nested describe is used when we need multiple levels of grouping. For example, in an e-commerce 
+application, I can first group tests by user type (Guest User and Registered User), and inside 
+each group I can further organize tests into Search, Cart, and Checkout modules. This makes the 
+test structure cleaner and reports easier to understand.
+
+test.describe('E-Commerce', () => {
+
+  test.describe('Cart Module', () => {
+
+    test.describe('Guest User', () => {
+      // Tests
+    });
+
+    test.describe('Registered User', () => {
+      // Tests
+    });
+
+  });
+
+});
+
+3. Can we run only a specific module?
+
+Yes, Only Cart module tests can be executed.
+
+
+test.describe.only('Cart Module', () => {
+
+});
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------

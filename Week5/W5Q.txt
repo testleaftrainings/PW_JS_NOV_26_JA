@@ -1,0 +1,96 @@
+Q1.You need to create user details containing id, name, and role. You will have multiple users 
+with the same structure. How would you design this in TypeScript without repeating the data structure?
+
+
+type User={
+
+   id:number
+   name:string
+   role:string 
+}
+
+
+let ramesh:User={
+
+   id:number
+   name:string
+   role:string 
+}
+
+let suresh:User={
+
+   id:number
+   name:string
+   role:string 
+}
+
+Q2. You are designing test data for an automation framework. An application has Admin and Tester 
+users. Sometimes a test accepts either an Admin or a Tester, while another test requires a user to
+ have both Admin and Tester details. How would you model these two scenarios in TypeScript? Explain 
+ the difference between union and intersection and when you would prefer each.
+
+
+ union(|)-admin | tester
+
+ intersection(&)- admin & tester
+
+
+ Q3. You are automating an API and the response body is dynamic. You are not sure whether the API 
+will return a string, number, or object. A developer has declared the response as any. What problems
+ can this cause? Would you use any or unknown? Explain with an example.
+
+any-> it can accept all the TypeScript
+unknown-> similar to any, it can accept all type . this will enforce to check the type before we use it
+
+
+ Q4. You are developing a TypeScript automation framework with a common environment validation utility.
+The utility should allow execution to continue when the environment is valid.
+If an invalid environment is provided, it should immediately throw an error and prevent further execution.
+How would you design this function in TypeScript? What return type would be appropriate, and why?
+
+
+const validEnv=["dev","qa","prod"]
+
+if(validEnv.includes)
+
+Q5.You are developing a Playwright utility function to search for a customer. The customer name is 
+mandatory, but the customer city is optional because sometimes the search needs to be performed only
+by name.
+How would you design this function so that the city parameter is optional? What should happen when 
+the city is not provided?
+
+Scenario : Known defect
+Q6. Your application has a known defect in the payment module. You don't want the test to fail the complete pipeline.
+ What would you do?
+
+Scenario : Test passes locally but fails in CI
+Q7. Your test passes locally but fails in CI because of execution time. Would you use test.slow()?
+
+Scenario:Skip tests based on browser
+Q8. You have a feature supported only in Chromium. How do you handle this?
+
+i would use conditional Skip
+test.Skip(
+    browserName!=="chromium"
+    console.log("supported only in chromium")
+)
+
+Scenario: Test unexpectedly passes
+Q9. You marked a test using test.fail(), but now the test is passing. What happens?
+
+
+Parallel execution and shared test data
+Q10. You have 20 tests running in parallel. All tests are updating the same customer record. Some tests are failing intermittently. 
+How would you solve this?
+
+
+Scenario : Retry mechanism
+Q11. Your test fails in the first attempt but passes in the second attempt. How would you investigate this?
+
+Q12.Your team is executing 500 test cases in CI/CD. Some tests are under development, 
+some are failing due to application bugs, and some should run only in production. 
+How would you manage this using Playwright annotations?
+
+
+Q13. If your framework contains Login, Search, Cart, and Checkout modules. 
+How will you organize test cases?
