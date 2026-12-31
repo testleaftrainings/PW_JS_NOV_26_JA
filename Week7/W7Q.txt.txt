@@ -34,4 +34,4 @@ Q17. how will you be calcualting and performance or response time of api in the 
 
 Q18. 302 through which we can stop the redirect of the API URL so that we could see the response up to the point before it redirects. Can we stop the redirection through any mechanism?
 
-19.How can API testing be integrated with browser-based testing in Playwright?
+Q19.How can API testing be integrated with browser-based testing in Playwright?
